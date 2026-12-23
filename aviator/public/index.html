@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AVIATOR PRO — Signal Engine</title>
+  <style>
+    :root {
+      --bg: #070812;
+      --card: #101326;
+      --card-2: #161a33;
+      --border: rgba(139, 92, 246, 0.25);
+      --text: #f4f6ff;
+      --muted: #9aa3c7;
+      --accent: #ec4899;
+      --accent-2: #7c3aed;
+      --ok: #10b981;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b1238 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: linear-gradient(180deg, var(--card-2), var(--card));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+    }
+    .title { font-weight: 800; letter-spacing: 0.4px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .badge {
+      font-size: 11px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+      white-space: nowrap;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    select {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      background: #0b0e1e; color: var(--text); border: 1px solid var(--border);
+      font-size: 14px; outline: none;
+    }
+    .warning {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a; border-radius: 14px; padding: 12px; font-size: 12px; line-height: 1.45;
+    }
+    .age-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text); }
+    .radar {
+      width: 184px; height: 184px; margin: 16px auto; border-radius: 50%;
+      border: 2px solid rgba(236, 72, 153, 0.45);
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.22), rgba(10, 12, 24, 0.92));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .radar.scanning::after {
+      content: ""; position: absolute; inset: -4px; border-radius: 50%;
+      border: 3px solid transparent; border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .mult { font-size: 38px; font-weight: 900; }
+    .meter { height: 8px; border-radius: 999px; background: #0a0d1a; overflow: hidden; margin-top: 6px; }
+    .meter > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width 0.35s ease; }
+    .risk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .risk-btn {
+      padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0b0e1e; color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .risk-btn.active { color: #fff; border-color: var(--accent); background: rgba(236, 72, 153, 0.2); }
+    .btn {
+      width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 13px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn.secondary { background: #1c2142; border: 1px solid var(--border); }
+    .history { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip { font-size: 12px; padding: 5px 9px; border-radius: 8px; background: #0b0e1e; border: 1px solid var(--border); }
+    .hidden { display: none; }
+    .status-msg { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card">
+      <div class="top">
+        <div class="brand">
+          <div class="logo">✈</div>
+          <div>
+            <div class="title">AVIATOR PRO</div>
+            <div class="sub">Signal Engine • Simulation</div>
+          </div>
+        </div>
+        <span class="badge" id="accessBadge">LOCKED</span>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label for="serverSelect">Chagua Server / Jukwaa</label>
+        <select id="serverSelect">
+          <option value="Demo Server (RNG)">Demo Server (RNG)</option>
+          <option value="Betway TZ Node">Betway TZ Node</option>
+          <option value="SportPesa Node">SportPesa Node</option>
+          <option value="BetPawa Node">BetPawa Node</option>
+          <option value="1xBet Node">1xBet Node</option>
+          <option value="Meridianbet Node">Meridianbet Node</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="warning">
+      <strong>TAHADHARI:</strong> Hatuhusiki na walio chini ya miaka 18 (Not responsible for under 18). Mfumo huu ni wa majaribio/simulation na haudhamini matokeo ya mchezo halisi.
+      <label class="age-row">
+        <input type="checkbox" id="ageCheck" />
+        <span>Ninathibitisha nina umri wa miaka 18+ na nakubali masharti.</span>
+      </label>
+    </section>
+
+    <!-- Skrini ya Malipo (1,000 TZS) -->
+    <section class="card" id="paywallCard">
+      <div class="title">Fungua Signal Engine — 1,000 TZS</div>
+      <p class="sub" style="margin-top: 4px;">Lipia 1,000 TZS kupitia dvarytech.online ili kufungua ufikiaji wa saa 24.</p>
+      <button class="btn" id="payBtn">Lipa 1,000 TZS Sasa</button>
+      <a id="checkoutLink" class="btn secondary hidden" style="display:block;text-align:center;text-decoration:none;" target="_blank" rel="noopener">Fungua Link ya Malipo</a>
+      <div class="status-msg" id="payStatus">Hali: Inasubiri malipo.</div>
+    </section>
+
+    <!-- Dashboard (inafunguka baada ya malipo kuthibitishwa) -->
+    <section class="card hidden" id="signalCard">
+      <label>Kiwango cha Hatari (Risk Level)</label>
+      <div class="risk-grid">
+        <button class="risk-btn" data-risk="low">Chini</button>
+        <button class="risk-btn active" data-risk="medium">Kati</button>
+        <button class="risk-btn" data-risk="high">Juu</button>
+      </div>
+
+      <div class="radar" id="radar">
+        <div class="sub">NEXT SIGNAL</div>
+        <div class="mult" id="multVal">--.--x</div>
+        <div class="sub" id="serverTag">Demo Server (RNG)</div>
+      </div>
+
+      <div class="top" style="font-size: 12px;">
+        <span class="sub">Kiwango cha Uhakika (Sim.)</span>
+        <strong id="confVal">0%</strong>
+      </div>
+      <div class="meter"><div id="confBar"></div></div>
+
+      <button class="btn" id="genBtn">⚡ Toa Signal Mpya</button>
+      <div class="history" id="history"></div>
+    </section>
+  </main>
+
+  <script>
+    const serverSelect = document.getElementById('serverSelect');
+    const ageCheck = document.getElementById('ageCheck');
+    const payBtn = document.getElementById('payBtn');
+    const checkoutLink = document.getElementById('checkoutLink');
+    const payStatus = document.getElementById('payStatus');
+    const paywallCard = document.getElementById('paywallCard');
+    const signalCard = document.getElementById('signalCard');
+    const accessBadge = document.getElementById('accessBadge');
+    const radar = document.getElementById('radar');
+    const multVal = document.getElementById('multVal');
+    const serverTag = document.getElementById('serverTag');
+    const confVal = document.getElementById('confVal');
+    const confBar = document.getElementById('confBar');
+    const genBtn = document.getElementById('genBtn');
+    const historyEl = document.getElementById('history');
+
+    let risk = 'medium';
+    let pollTimer = null;
+
+    document.querySelectorAll('.risk-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.risk-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        risk = btn.dataset.risk;
+      });
+    });
+
+    function unlockDashboard() {
+      clearInterval(pollTimer);
+      paywallCard.classList.add('hidden');
+      signalCard.classList.remove('hidden');
+      accessBadge.textContent = 'UNLOCKED (24H)';
+    }
+
+    payBtn.addEventListener('click', async () => {
+      if (!ageCheck.checked) {
+        payStatus.textContent = 'Tafadhali thibitisha kwanza kuwa una miaka 18+.';
+        return;
+      }
+      payBtn.disabled = true;
+      payStatus.textContent = 'Inatengeneza link ya malipo ya 1,000 TZS...';
+
+      try {
+        const res = await fetch('/api/create-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ageConfirmed: true, server: serverSelect.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Imeshindwa kuanzisha malipo');
+
+        if (data.checkoutUrl) {
+          checkoutLink.href = data.checkoutUrl;
+          checkoutLink.classList.remove('hidden');
+          window.open(data.checkoutUrl, '_blank', 'noopener');
+        }
+        payStatus.textContent = `Order ${data.orderId} imeundwa. Maliza kulipa 1,000 TZS, tunakagua uthibitisho...`;
+
+        clearInterval(pollTimer);
+        pollTimer = setInterval(async () => {
+          const check = await fetch(`/api/check-payment/${encodeURIComponent(data.orderId)}`);
+          const info = await check.json();
+          if (info.paid) unlockDashboard();
+        }, 3000);
+      } catch (err) {
+        payStatus.textContent = err.message;
+      } finally {
+        payBtn.disabled = false;
+      }
+    });
+
+    genBtn.addEventListener('click', async () => {
+      radar.classList.add('scanning');
+      genBtn.disabled = true;
+      try {
+        const res = await fetch('/api/signal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ risk, server: serverSelect.value }),
+        });
+        const data = await res.json();
+        if (res.status === 402) {
+          paywallCard.classList.remove('hidden');
+          signalCard.classList.add('hidden');
+          accessBadge.textContent = 'LOCKED';
+          return;
+        }
+        multVal.textContent = `${Number(data.multiplier).toFixed(2)}x`;
+        serverTag.textContent = serverSelect.value;
+        confVal.textContent = `${data.confidence}%`;
+        confBar.style.width = `${data.confidence}%`;
+
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = `${Number(data.multiplier).toFixed(2)}x`;
+        historyEl.prepend(chip);
+      } finally {
+        setTimeout(() => {
+          radar.classList.remove('scanning');
+          genBtn.disabled = false;
+        }, 450);
+      }
+    });
+  </script>
+</body>
+</html>

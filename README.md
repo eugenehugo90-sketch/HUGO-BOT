@@ -1,2 +1,0 @@
-# HUGO-BOT
-enjoy 😊
